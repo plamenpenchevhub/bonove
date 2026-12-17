@@ -1,6 +1,6 @@
 // node --test tests/test.js
 const test = require('node:test'), eq = require('node:assert').deepStrictEqual;
-const { evaluate, summarize, childCounts, roomFor, missingMonths, compareParents, claimPlan } = require('../rules.js');
+const { evaluate, summarize, childCounts, roomFor, missingMonths, compareParents, quickEstimate, claimPlan } = require('../rules.js');
 const { toCents, validEik, parseReceipt, parseQr } = require('../parse.js');
 const { csvCell, zip, toIcs } = require('../pack.js');
 const kids = [{ id: 'a', name: 'Мария', born: 2016 }, { id: 'b', name: 'Калоян', born: 2019 }];
@@ -67,4 +67,11 @@ test('calendar file', () => {
   const s = toIcs([{ uid: 'a@b', date: '2027-12-31', title: 'Здравей, свят; тест', text: 'Много дълъг текст на кирилица '.repeat(6) }], '20270101T000000Z');
   eq(s.split('\r\n').every(l => Buffer.byteLength(l) <= 75), true); eq(s.includes('DTEND;VALUE=DATE:20280101'), true);
   eq(s.includes('SUMMARY:Здравей\\, свят\\; тест'), true); eq(s.replace(/\r\n /g, '').includes('кирилица Много'), true);
+});
+
+test('two-minute estimate', () => {
+  const q = o => { const r = quickEstimate({ children: 1, me: null, other: null, basic: 'me', spend: 96000, ...o }, 2027); return [r.tax, r.who, r.limit]; };
+  eq(q({}), [9600, null, 'spend']); eq(q({ me: 150000 }), [9600, 'me', 'spend']); eq(q({ me: 150000, spend: 500000 }), [20000, 'me', 'cap']);
+  eq(q({ children: 2, me: 66000 }), [0, 'me', 'notax']); eq(q({ children: 2, me: 66000, other: 150000 }), [9600, 'other', 'spend']);
+  eq(q({ children: 2, me: 150000, other: 150000 }), [9600, 'same', 'spend']); eq(q({ children: 2, me: 102000 }), [5533, 'me', 'tax']);
 });

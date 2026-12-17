@@ -87,6 +87,22 @@ function compareParents(me, other, children, year) {
   return { me: a, other: b, best: a === null || b === null ? null : !a && !b ? 'none' : a === b ? 'same' : a > b ? 'me' : 'other' };
 }
 
+/* The two-minute estimate. q: { children, me, other, basic: 'me'|'other'|'none', spend }, money in cents,
+   me and other are gross monthly salaries for 12 months or null. limit says what holds the result down. */
+function quickEstimate(q, year) {
+  const r = ruleFor(year), cap = r.caps[Math.min(q.children, r.caps.length - 1)];
+  const one = (cents, who) => {
+    if (cents === null) return null;
+    const room = roomFor({ mode: 'salary', cents, months: 12, basic: q.basic === who }, q.children, year);
+    return { room, tax: Math.round(Math.min(q.spend, cap, room) * r.rate / 100) };
+  };
+  const me = one(q.me, 'me'), other = one(q.other, 'other');
+  const who = me && other ? (me.tax === other.tax ? 'same' : me.tax > other.tax ? 'me' : 'other') : me ? 'me' : other ? 'other' : null;
+  const pick = who === 'other' ? other : me, room = pick ? pick.room : Infinity;
+  const limit = room === 0 ? 'notax' : room < Math.min(q.spend, cap) ? 'tax' : q.spend >= cap ? 'cap' : 'spend';
+  return { me: me && me.tax, other: other && other.tax, who, cap, limit, tax: pick ? pick.tax : Math.round(Math.min(q.spend, cap) * r.rate / 100), left: Math.max(0, Math.min(cap, room) - q.spend) };
+}
+
 /* Steps for claiming the expenses of `year`, which happens in the next calendar year. */
 function claimPlan(year) {
   const n = year + 1;
@@ -137,4 +153,4 @@ function summarize(items, kids, year, today, income) {
     waiting: tax(Math.min(sum.ready + sum.missing, limit)) - tax(used), rate: rule ? rule.rate : 0 };
 }
 
-if (typeof module !== 'undefined') module.exports = { RULES, CATS, ruleFor, childCounts, realDate, evaluate, roomFor, compareParents, claimPlan, missingMonths, summarize };
+if (typeof module !== 'undefined') module.exports = { RULES, CATS, ruleFor, childCounts, realDate, evaluate, roomFor, compareParents, quickEstimate, claimPlan, missingMonths, summarize };

@@ -316,6 +316,41 @@ $('incForm').onsubmit = e => {
   setIncome({ me, other, who: other ? $('incWho').value : 'me', basicOther: $('incBasic').value === 'other' });
 };
 
+/* ---------- two-minute calculator, the first screen for a new visitor ---------- */
+$('qMonths').innerHTML = Array.from({ length: 12 }, (_, i) => `<option>${12 - i}</option>`).join(''); $('qMonths').value = 10;
+const Q = ['qKids', 'qBasic', 'qMe', 'qOther', 'qSpend', 'qMonths'], calcYear = Math.max(RULES.firstYear, new Date().getFullYear());
+const pay = id => { const v = $(id).value.trim(); return v ? toCents(v) : null; };
+function drawCalc() {
+  const e = quickEstimate({ children: +$('qKids').value, me: pay('qMe'), other: pay('qOther'), basic: $('qBasic').value, spend: (pay('qSpend') || 0) * +$('qMonths').value }, calcYear);
+  const bad = ['qMe', 'qOther', 'qSpend'].find(i => $(i).value.trim() && pay(i) === null);
+  for (const i of ['qMe', 'qOther', 'qSpend']) $(i).setAttribute('aria-invalid', i === bad);
+  const none = bad || !pay('qSpend');
+  $('qSum').innerHTML = none ? '? €' : (e.who ? '' : '<small>до</small>') + eur(e.tax);
+  $('qWho').textContent = bad ? 'Едно от числата не се разчита. Въведете го така: 1500 или 80,50.' : none ? 'Въведете колко плащате на месец за децата.' : !e.who ? 'Въведете заплата, за да видите дали ще ползвате цялата сума.'
+    : e.limit === 'notax' ? (e.me !== null && e.other !== null ? 'При тези заплати няма данък, от който да се приспадне.' : 'При тази заплата няма данък, от който да се приспадне.')
+    : e.who === 'same' ? 'Няма разлика кой от двамата ще го ползва.' : e.me !== null && e.other !== null ? (e.who === 'me' ? `По-изгодно е вие да го ползвате. Другият родител би спестил ${eur(e.other)}.` : `По-изгодно е другият родител да го ползва. Вие бихте спестили ${eur(e.me)}.`)
+    : e.who === 'me' ? 'Толкова може да спестите вие.' : 'Толкова може да спести другият родител.';
+  $('qWhy').textContent = none ? '' : { notax: e.me !== null && e.other !== null ? 'Основното облекчение за деца вече покрива данъка.' : 'Въведете и заплатата на другия родител, може той да има полза.', tax: 'Сумата е ограничена от данъка, който дължите.', cap: `Стигате тавана от ${eur(e.cap)} разходи за годината.`, spend: `Има място за още ${eur(e.left)} разходи до края на годината.` }[e.limit];
+  $('qStart').textContent = meta.started ? 'Към моите бонове' : 'Започни да събираш бонове';
+}
+function view(calc) { document.body.classList.toggle('calc', calc); if (calc) drawCalc(); else render(); scrollTo(0, 0); }
+$('qForm').oninput = drawCalc; $('qForm').onsubmit = e => e.preventDefault();
+$('toCalc').onclick = () => { if (demo) { demo = false; load().catch(() => {}).then(() => view(true)); } else view(true); };
+$('qDemo').onclick = () => { document.body.classList.remove('calc'); startDemo(); };
+$('qStart').onclick = async () => {
+  const was = meta.started, me = pay('qMe'), other = pay('qOther'), b = $('qBasic').value, one = (cents, who) => ({ mode: 'salary', cents, months: 12, basic: b === who });
+  document.body.classList.remove('calc');
+  if (was) return view(false);
+  year = calcYear; await startOwn();
+  if (me !== null && !incomeAll()) { // carry the answers over so nobody types them twice
+    const e = quickEstimate({ children: +$('qKids').value, me, other, basic: b, spend: 1e9 }, calcYear);
+    await setIncome({ me: one(me, 'me'), other: other === null ? null : one(other, 'other'), who: other !== null && e.who === 'other' ? 'other' : 'me', basicOther: b === 'other' });
+  }
+  toast('Добавете децата си, после снимайте първия бон.');
+};
+$('askCopy').onclick = async () => { try { await navigator.clipboard.writeText($('askText').textContent); toast('Съобщението е копирано. Допълнете двете имена.'); } catch { toast('Маркирайте текста и го копирайте ръчно.'); } };
+addEventListener('hashchange', () => { if (location.hash === '#calc') $('toCalc').onclick(); });
+
 /* ---------- steps to the claim ---------- */
 function drawPlan() {
   const done = (meta.plan || {})[year] || [], late = items.filter(x => { const r = evaluate(x, kids, today()); return r.year === year && r.state === 'missing'; }).length;
@@ -409,11 +444,14 @@ let sure; $('wipe').onclick = async () => {
 /* ---------- start ---------- */
 async function start(hot) {
   try { idb = await openDb(); await load(); } catch (e) { console.warn(e); idb = null; storageOk = false; }
-  if (meta.started) render(); else startDemo();
+  if (hot?.q) Q.forEach((id, i) => $(id).value = hot.q[i]);
+  const back = hot?.q && !hot.calc; // the page was updated while open
+  if (back && !meta.started) { document.body.classList.remove('calc'); startDemo(); } else view(back ? false : hot?.q ? true : !meta.started || location.hash === '#calc');
   if (hot?.draft && !demo) openForm(items.find(i => i.id === hot.id), hot.draft);
 }
+drawCalc();
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => $('dlg').open ? { draft: readForm(), id: editing?.id } : {});
+hot?.snapshot?.(() => ({ q: Q.map(i => $(i).value), calc: document.body.classList.contains('calc'), ...($('dlg').open ? { draft: readForm(), id: editing?.id } : {}) }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
 if (!inClaude && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }

@@ -30,14 +30,44 @@ input[type=checkbox]{width:22px;height:22px;flex:none;margin:1px 0 0;accent-colo
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="calc">
+<style>
+.calc #note,.calc #top,.calc #list,.calc #plan,.calc #more,body:not(.calc) #calc,body:not(.calc) #ask{display:none}
+#calc{background:var(--sun);color:var(--dark)}#calc :focus-visible{outline-color:var(--dark)}
+#calc .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px clamp(24px,5vw,72px);align-items:start}
+#calc .intro{grid-column:1/-1}#calc .intro p{margin-top:12px;font-size:18px}
+#qForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:end}#qForm .wide{grid-column:1/-1}
+#qForm input,#qForm select{background:#fff;color:var(--dark);border-color:var(--dark)}#qForm p{grid-column:1/-1;font-size:15px}
+#qPaper{background:var(--paper);color:var(--dark);padding:26px clamp(18px,3vw,32px) 30px;border-radius:4px;box-shadow:0 10px 0 #0000001f;font-variant-numeric:tabular-nums}
+#qPaper h2{font-size:20px}#qSum{display:block;font-size:clamp(56px,8vw,92px);line-height:1;font-weight:850;letter-spacing:-.03em;margin:8px 0 6px}#qSum small{font-size:.38em;letter-spacing:0;margin-right:.25em}
+#qWho{font-weight:750;font-size:19px;border-top:2px dashed #1b1a2066;margin-top:14px;padding-top:14px}#qWhy{margin-top:8px}
+#qPaper .row{margin-top:20px}#qPaper button{background:#fff;color:var(--dark);border-color:var(--dark)}#qPaper button.main{background:var(--dark);color:#fff}#qPaper button.plain{border-color:transparent;background:none}
+#ask .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px clamp(28px,6vw,80px);align-items:start}#ask h2+p{margin:12px 0 18px}
+#askText{margin:0;background:light-dark(#e9edff,#1f2440);border-radius:10px;padding:20px 22px}
+@media(max-width:700px){#calc .in,#ask .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header id="calc" class="band"><div class="in">
+  <div class="intro"><h1>Колко данък може да си спестите за децата</h1><p>От 1 януари 2027 г. разходите за здраве, образование, култура и спорт намаляват данъка на единия родител. Сменете числата с вашите.</p></div>
+  <form id="qForm" novalidate>
+    <label><span>Деца до 18 г.</span><select id="qKids"><option value="1">1</option><option value="2">2</option><option value="3">3 или повече</option></select></label>
+    <label><span>Кой ползва основното облекчение?</span><select id="qBasic"><option value="me">Аз</option><option value="other">Другият родител</option><option value="none">Никой</option></select></label>
+    <label><span>Моята брутна заплата, € на месец</span><input id="qMe" inputmode="decimal" autocomplete="off" placeholder="1500"></label>
+    <label><span>На другия родител, € на месец</span><input id="qOther" inputmode="decimal" autocomplete="off" placeholder="по желание"></label>
+    <label><span>Платени занимания и лекари, € на месец</span><input id="qSpend" inputmode="decimal" autocomplete="off" value="80"></label>
+    <label><span>Колко месеца в годината</span><select id="qMonths"></select></label>
+    <p>Основното облекчение за деца обикновено се ползва чрез работодателя. Заплатите не се изпращат никъде.</p>
+  </form>
+  <section id="qPaper" aria-live="polite"><h2>По-малко данък за годината</h2><strong id="qSum"></strong><p id="qWho"></p><p id="qWhy"></p>
+    <div class="row"><button id="qStart" class="main"></button><button id="qDemo" class="plain">Виж пример</button></div></section>
+</div></header>
+<section id="ask" class="band"><div class="in"><div><h2>Какво да поискате от клуба или школата</h2><p>Без документ с точните имена разходът може да не се признае. Изпратете това още преди първото плащане.</p><button id="askCopy">Копирай съобщението</button></div><blockquote id="askText">Здравейте, от 1 януари 2027 г. ще ползвам данъчното облекчение за детско развитие (чл. 22ж от ЗДДФЛ). Моля, при всяко плащане да ми издавате фактура или друг документ с номер, дата, вашите данни и ЕИК, описание на услугата, името на детето (________) и името на родителя, който плаща (________). Моля и за касов бон или друго доказателство за плащането. Ако услугата включва храна, нощувка или друго, нека частта за детето да е на отделен ред. Благодаря!</blockquote></div></section>
 <style>
 #note{background:var(--dark);color:#fff;padding:10px max(5vw,16px)}#note .in{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
 #note button{background:var(--sun);border-color:var(--sun);color:var(--dark)}
 #top{background:var(--sun);color:var(--dark)}#top :focus-visible{outline-color:var(--dark)}
 #top .in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
 #top p{margin-top:14px;font-size:18px}#top .row{margin-top:24px}#top select{width:auto;background:#fff;color:var(--dark);border-color:var(--dark)}
-#top button.main{background:var(--dark);border-color:var(--dark);color:#fff;font-size:19px;padding:12px 24px}
+#top #toCalc{color:var(--dark)}#top button.main{background:var(--dark);border-color:var(--dark);color:#fff;font-size:19px;padding:12px 24px}
 #saved{display:block;font-size:clamp(64px,10vw,118px);line-height:.95;font-weight:850;letter-spacing:-.03em;margin-top:22px;font-variant-numeric:tabular-nums}
 #saved small{font-size:.36em;letter-spacing:0;margin-right:.25em}#savedNote{display:block;font-weight:600;margin-top:6px}#top #income{padding-inline:0;color:var(--dark)}
 #paper{filter:drop-shadow(0 10px 0 #0000001f);rotate:1.2deg}
@@ -54,7 +84,7 @@ input[type=checkbox]{width:22px;height:22px;flex:none;margin:1px 0 0;accent-colo
     <h1>Бонове за детето</h1>
     <p>Снимайте документите за лекар, школа, уроци и спорт. Ще видите какво липсва и колко данък може да си върнете.</p>
     <strong id="saved">0 €</strong><span id="savedNote"></span><button id="income" class="plain"></button>
-    <div class="row"><button id="add" class="main">Добави разход</button><label><span hidden>Година</span><select id="year" aria-label="Година"></select></label></div>
+    <div class="row"><button id="add" class="main">Добави разход</button><label><span hidden>Година</span><select id="year" aria-label="Година"></select></label><button id="toCalc" class="plain">Бърза сметка</button></div>
   </div>
   <section id="paper" aria-label="Обобщение"><div><h2 id="pTitle"></h2><dl id="pLines"></dl><div id="bar"><i></i></div><small id="pCap"></small></div></section>
 </div></header>

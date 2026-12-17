@@ -1,5 +1,5 @@
 /* Работа без интернет. Сменете версията при всяка промяна. Offline copy: bump V on every release. */
-const V = 'bonove-3';
+const V = 'bonove-4';
 const FILES = ['./', 'rules.js', 'parse.js', 'pack.js', 'app.js', 'manifest.webmanifest', 'icon.png', 'fonts/sofia-sans-cyrillic-wght-normal.woff2', 'fonts/sofia-sans-latin-wght-normal.woff2', 'ocr/tesseract.min.js', 'ocr/worker.min.js', 'ocr/tesseract-core-simd-lstm.wasm.js', 'ocr/bul.js', 'ocr/jsQR.js'];
 addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('bonove-') && n !== V).map(n => caches.delete(n)))).then(() => clients.claim())));

@@ -4,6 +4,8 @@ A free receipt keeper for Bulgarian parents. It collects documents for the child
 
 There is no server, account, tracking or outside request. Photos and data stay in the parent's browser, and receipts are read on the device.
 
+New visitors start with a two-minute calculator: how much they could save, which parent should claim, and a message to send to the club or school. People who already keep receipts go straight to them. A link ending in `#calc` always opens the calculator, which is handy for clubs and schools to share.
+
 ## Run it on your computer
 
     python3 -m http.server 8000
@@ -20,7 +22,7 @@ Tell parents to add it to their Home Screen and to download a backup. Safari can
 
 | File | Purpose |
 |---|---|
-| `rules.js` | Tax limits, basic child relief, payroll contributions, monthly reminders, parent comparison, yearly steps. Edit this when the law changes |
+| `rules.js` | Tax limits, basic child relief, payroll contributions, monthly reminders, parent comparison, quick estimate, yearly steps. Edit this when the law changes |
 | `parse.js` | Reads the receipt QR code, and finds amount, date, company number and child in the recognised text |
 | `pack.js` | Makes the yearly ZIP, the CSV list and the calendar file |
 | `app.js` | Screens, storage, backup |
