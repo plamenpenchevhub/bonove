@@ -32,7 +32,8 @@ const read = (store, key) => !idb ? Promise.resolve(key ? mem[store].get(key) : 
 /* ---------- state ---------- */
 let demo = false, kids = [], items = [], meta = { id: 'app' }, filter = 'all', busy = false;
 let year = Math.max(RULES.firstYear, new Date().getFullYear());
-const DEMO_DAY = '2027-03-20', today = () => demo ? DEMO_DAY : now(), incomeNow = () => (meta.income || {})[year] || null;
+const DEMO_DAY = '2027-03-20', today = () => demo ? DEMO_DAY : now(), incomeAll = () => { const i = (meta.income || {})[year]; return !i ? null : i.me ? i : { me: i, who: 'me' }; }, // version 2 kept one parent only
+  incomeNow = () => { const i = incomeAll(); return i ? (i.who === 'other' && i.other) || i.me : null; };
 const MONTHS = ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'];
 
 const DEMO = {
@@ -45,7 +46,7 @@ const DEMO = {
     ['k', 'culture', 18000, '2027-01-28', 'Читалище (пример)', 'Школа по пиано', 1, 0, 1],
     ['m', 'health', 9000, '2027-01-19', 'Дентален кабинет (пример)', 'Преглед и пломба', 0, 0, 1],
     ['k', 'sport', 26000, '2027-03-15', 'Ски школа (пример)', 'Лагер с нощувки и храна', 1, 1, 1, 'lump']
-  ].map(([kid, cat, cents, paid, seller, what, d, n, p, mixed = '', series = ''], i) => ({ id: 'd' + i, kid, cat, cents, paid, seller, what, docKept: !!d, childNamed: !!n, payKept: !!p, docPaper: !!d, payPaper: !!p, mixed, series, monthly: !!series }))
+  ].map(([kid, cat, cents, paid, seller, what, d, n, p, mixed = '', series = ''], i) => ({ id: 'd' + i, kid, cat, cents, paid, seller, what, docKept: !!d, childNamed: !!n, payerNamed: !!n, payKept: !!p, docPaper: !!d, payPaper: !!p, mixed, series, monthly: !!series }))
 };
 
 /* ---------- drawing ---------- */
@@ -56,8 +57,8 @@ function render() {
   $('year').innerHTML = Array.from({ length: last - RULES.firstYear + 1 }, (_, i) => `<option>${RULES.firstYear + i}</option>`).join('');
   $('year').value = year;
   $('saved').innerHTML = (s.room === null && s.tax ? '<small>до</small>' : '') + eur(s.tax);
-  $('income').textContent = s.room === null ? 'Проверете спрямо дохода си' : 'Промени дохода'; $('income').hidden = !s.children;
-  $('savedNote').textContent = !s.children ? 'Добавете дете, за да започне сметката.' : s.room === 0 ? 'С този доход основното облекчение за деца вече покрива данъка ви. Новото не носи повече на този родител.'
+  $('income').textContent = s.room === null ? 'Кой родител да го ползва?' : incomeAll()?.other ? (incomeAll().who === 'other' ? 'Ползва го другият родител. Промени' : 'Ползвате го вие. Промени') : 'Промени дохода'; $('income').hidden = !s.children;
+  $('savedNote').textContent = !s.children ? 'Добавете дете, за да започне сметката.' : s.room === 0 ? 'При този доход няма данък, от който да се приспадне. Сравнете с другия родител.'
     : (s.waiting ? `по-малко данък дотук. Още ${eur(s.waiting)} чакат документ.` : 'по-малко данък с готовите документи.') + (s.room !== null && s.ready + s.missing > s.room && s.room < s.cap ? ` При този доход най-много ${eur(Math.round(s.room * s.rate / 100))}.` : '');
   $('pTitle').textContent = `Облекчение за ${year} г.`;
   $('pLines').innerHTML = Object.entries(CATS).map(([k, n]) => `<div><dt>${n}</dt><dd>${eur(s.cats[k] || 0)}</dd></div>`).join('') + `<div class="tot"><dt>Готови разходи</dt><dd>${eur(s.ready)}</dd></div>`;
@@ -75,12 +76,13 @@ function render() {
   const shown = mine.filter(o => filter === 'all' || o.r.state === filter).filter(o => !q || [o.x.seller, o.x.what, o.x.number, kidName(o.x.kid), CATS[o.x.cat]].join(' ').toLowerCase().includes(q)).sort((a, b) => String(b.x.paid).localeCompare(String(a.x.paid)));
   $('items').innerHTML = shown.map(({ x, r }) => `<li><div class="sum">${eur(x.cents || 0)}<span>${day(x.paid)}</span></div><div><h3>${esc(x.what || x.seller || 'Без описание')}</h3><span class="small">${esc([kidName(x.kid), CATS[x.cat], x.what && x.seller].filter(Boolean).join(', '))}</span>${
     r.state === 'ready' ? '<p class="ok">Готов за декларацията</p>' : r.state === 'no' ? `<ul class="no">${r.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : `<ul>${r.fix.map(f => `<li>${esc(f.text)}</li>`).join('')}</ul>`
-  }</div><div class="act"><button data-edit="${esc(x.id)}" aria-label="Отвори ${esc(x.what || x.seller)}">Отвори</button><button class="plain" data-repeat="${esc(x.id)}" aria-label="Повтори ${esc(x.what || x.seller)}">Повтори</button>${r.state === 'missing' && r.fix.some(f => f.code === 'name' || f.code === 'doc') ? `<button class="plain" data-ask="${esc(x.id)}">Копирай молба до доставчика</button>` : ''}</div></li>`).join('');
+  }</div><div class="act"><button data-edit="${esc(x.id)}" aria-label="Отвори ${esc(x.what || x.seller)}">Отвори</button><button class="plain" data-repeat="${esc(x.id)}" aria-label="Повтори ${esc(x.what || x.seller)}">Повтори</button>${r.state === 'missing' && r.fix.some(f => ['name', 'payer', 'doc'].includes(f.code)) ? `<button class="plain" data-ask="${esc(x.id)}">Копирай молба до доставчика</button>` : ''}</div></li>`).join('');
   $('empty').hidden = shown.length > 0; $('items').hidden = !shown.length;
   $('empty').innerHTML = mine.length ? '<p>Няма разходи по този филтър.</p>' : '<h3>Още няма разходи за тази година</h3><ol><li>Добавете децата си по-долу.</li><li>Натиснете „Добави разход“ и снимайте документа.</li><li>Проверете разчетеното и запазете.</li></ol>';
 
   $('kids').innerHTML = kids.map(k => `<li><span><b>${esc(k.name)}</b>, ${k.born} г.</span><button class="plain" data-kid="${esc(k.id)}" aria-label="Премахни ${esc(k.name)}">Премахни</button></li>`).join('') || '<li class="small">Няма добавени деца.</li>';
   $('lastBackup').textContent = demo ? '' : meta.backup ? `Последно копие: ${day(meta.backup)}.` : items.length ? 'Още нямате резервно копие.' : '';
+  drawPlan();
   note();
 }
 function note() {
@@ -123,7 +125,7 @@ $('kids').onclick = async e => {
 };
 
 /* ---------- expense form ---------- */
-const TEXT = ['seller', 'what', 'number', 'eik', 'paid', 'issued', 'cat', 'kid', 'mixed'], BOOL = ['monthly', 'childNamed', 'refunded', 'related', 'outside', 'docPaper', 'payPaper'];
+const TEXT = ['seller', 'what', 'number', 'eik', 'paid', 'issued', 'cat', 'kid', 'mixed'], BOOL = ['monthly', 'childNamed', 'payerNamed', 'refunded', 'related', 'outside', 'docPaper', 'payPaper'];
 let editing = null, att = {}, urls = [], job = 0, extra = {}, soft = new Set(); // soft: filled by the app, so a QR code may correct it
 const readForm = () => Object.fromEntries([...TEXT.map(k => [k, $(k).value.trim()]), ...BOOL.map(k => [k, $(k).checked]), ['amount', $('amount').value], ['extra', extra]]);
 const fillForm = v => { TEXT.forEach(k => $(k).value = v[k] || ''); BOOL.forEach(k => $(k).checked = !!v[k]); $('amount').value = v.amount ?? (v.cents ? (v.cents / 100).toFixed(2).replace('.', ',') : ''); };
@@ -278,26 +280,60 @@ $('dueList').onclick = async e => {
     toast('Няма да напомням за този месец.', async () => { try { await save([['items', 'put', x]]); items = items.map(i => i === y ? x : i); render(); } catch (er) { failed(er); } }); } catch (er) { failed(er); }
 };
 
-/* ---------- income of the parent who claims ---------- */
-$('incMonths').innerHTML = Array.from({ length: 12 }, (_, i) => `<option>${12 - i}</option>`).join('');
-const readIncome = () => ({ mode: $('incMode').value, cents: toCents($('incAmount').value), months: +$('incMonths').value, basic: $('incBasic').checked });
+/* ---------- income, and which parent should claim ---------- */
+for (const p of ['inc', 'oth']) $(p + 'Months').innerHTML = Array.from({ length: 12 }, (_, i) => `<option>${12 - i}</option>`).join('');
+let whoPicked = false;
+const readParent = (p, who) => ({ mode: $(p + 'Mode').value, cents: toCents($(p + 'Amount').value), months: +$(p + 'Months').value, basic: $('incBasic').value === who });
+const fillParent = (p, i) => { $(p + 'Mode').value = i?.mode || 'salary'; $(p + 'Amount').value = i ? (i.cents / 100).toFixed(2).replace('.', ',') : ''; $(p + 'Months').value = i?.months || 12; };
+const known = i => i.cents === null ? null : i;
 function incPreview() {
-  const i = readIncome(), salary = i.mode === 'salary', s = summarize(items, kids, year, today());
-  $('incMonthsL').hidden = !salary; $('incAmountL').classList.toggle('wide', !salary);
-  if (i.cents === null) return $('incOut').textContent = '';
-  const c = Math.round(Math.min(roomFor(i, s.children, year), s.cap) * s.rate / 100);
-  $('incOut').textContent = c ? `С този доход новото облекчение може да намали данъка ви с до ${eur(c)} за ${year} г.` : `С този доход данъкът ви вече е нула${i.basic ? ' заради основното облекчение' : ''}. Попитайте в НАП дали другият родител може да ползва новото.`;
+  const two = $('incTwo').checked, s = summarize(items, kids, year, today());
+  for (const p of ['inc', 'oth']) { const salary = $(p + 'Mode').value === 'salary'; $(p + 'MonthsL').hidden = !salary; $(p + 'AmountL').classList.toggle('wide', !salary); }
+  $('othBox').hidden = !two;
+  const c = compareParents(known(readParent('inc', 'me')), two ? known(readParent('oth', 'other')) : null, s.children, year);
+  $('incBars').hidden = $('whoL').hidden = !c.best;
+  if (c.best) {
+    if (!whoPicked) $('incWho').value = c.best === 'other' ? 'other' : 'me';
+    const top = Math.max(c.me, c.other, 1);
+    $('incBars').innerHTML = [['Аз', c.me], ['Другият', c.other]].map(([n, v]) => `<div><span>${n}</span><i style="width:${v / top * 100}%"></i><span>до ${eur(v)}</span></div>`).join('');
+    $('incOut').textContent = { me: `По-изгодно е вие да ползвате новото облекчение, с до ${eur(c.me - c.other)} повече.`, other: `По-изгодно е другият родител да ползва новото облекчение, с до ${eur(c.other - c.me)} повече.`, same: 'За новото облекчение няма разлика кой от вас ще го ползва.', none: 'При тези доходи никой от двамата няма данък, от който да се приспадне.' }[c.best];
+  } else $('incOut').textContent = c.me === null ? '' : c.me ? `С този доход новото облекчение може да намали данъка ви с до ${eur(c.me)} за ${year} г.` : 'С този доход данъкът ви вече е нула. Сравнете с другия родител, може той да има полза.';
 }
-$('incForm').oninput = incPreview;
+$('incForm').oninput = e => { if (e.target.id === 'incWho') whoPicked = true; incPreview(); };
 $('income').onclick = () => {
-  const i = incomeNow(); $('incMode').value = i?.mode || 'salary'; $('incAmount').value = i ? (i.cents / 100).toFixed(2).replace('.', ',') : ''; $('incMonths').value = i?.months || 12; $('incBasic').checked = i ? i.basic : true;
+  const i = incomeAll(); fillParent('inc', i?.me); fillParent('oth', i?.other);
+  $('incTwo').checked = !!i?.other; $('incBasic').value = !i ? 'me' : i.me.basic ? 'me' : i.other?.basic || i.basicOther ? 'other' : 'none';
+  whoPicked = !!i?.other; $('incWho').value = i?.who || 'me';
   $('incClear').hidden = !i; incPreview(); $('incDlg').showModal();
 };
 async function setIncome(v) {
   const m = { ...meta, income: { ...meta.income, [year]: v } };
   try { if (!demo) await write([['meta', 'put', m]]); meta = m; $('incDlg').close(); render(); } catch (e) { failed(e); }
 }
-$('incForm').onsubmit = e => { e.preventDefault(); const i = readIncome(); if (i.cents === null) { $('incOut').textContent = 'Въведете сума, например 1500.'; return $('incAmount').focus(); } setIncome(i); };
+$('incForm').onsubmit = e => {
+  e.preventDefault(); const me = readParent('inc', 'me'), other = $('incTwo').checked ? readParent('oth', 'other') : null;
+  for (const [v, id] of [[me, 'incAmount'], [other, 'othAmount']]) if (v && v.cents === null) { $('incOut').textContent = 'Въведете сума, например 1500. Ако няма доход, въведете 0.'; return $(id).focus(); }
+  setIncome({ me, other, who: other ? $('incWho').value : 'me', basicOther: $('incBasic').value === 'other' });
+};
+
+/* ---------- steps to the claim ---------- */
+function drawPlan() {
+  const done = (meta.plan || {})[year] || [], late = items.filter(x => { const r = evaluate(x, kids, today()); return r.year === year && r.state === 'missing'; }).length;
+  const i = incomeAll(), who = i?.other ? (i.who === 'other' ? ' Според избора ви това е другият родител.' : ' Според избора ви това сте вие.') : '';
+  $('planT').textContent = `Стъпки до облекчението за ${year} г.`;
+  $('steps').innerHTML = claimPlan(year).map(p => `<li class="${done.includes(p.id) ? 'done' : ''}"><label><input type="checkbox" id="step-${p.id}" data-step="${p.id}"${done.includes(p.id) ? ' checked' : ''}><span><i>${day(p.date)}</i><b>${p.title}</b>${p.text}${p.id === 'pik' ? who : ''}${p.id === 'docs' && late ? `<em>${late === 1 ? 'На 1 разход му липсва нещо.' : `На ${late} разхода им липсва нещо.`}</em>` : ''}</span></label></li>`).join('');
+}
+$('steps').onchange = async e => {
+  const id = e.target.dataset.step; if (!id) return;
+  const old = (meta.plan || {})[year] || [], m = { ...meta, plan: { ...meta.plan, [year]: e.target.checked ? [...old, id] : old.filter(x => x !== id) } };
+  try { if (!demo) await write([['meta', 'put', m]]); meta = m; } catch (x) { failed(x); } render(); $('step-' + id).focus();
+};
+$('ics').onclick = async () => {
+  const done = (meta.plan || {})[year] || [], left = claimPlan(year).filter(p => !done.includes(p.id) && p.date >= now());
+  if (!left.length) return toast('Няма предстоящи стъпки за тази година.');
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  if (await download(`bonove-srokove-${year}.ics`, new Blob([toIcs(left.map(p => ({ ...p, uid: `${p.id}-${year}@bonove`, title: 'Бонове: ' + p.title })), stamp)], { type: 'text/calendar' }))) toast('Отворете сваления файл, за да добавите напомнянията.');
+};
 $('incCancel').onclick = () => $('incDlg').close(); $('incClear').onclick = () => setIncome(null);
 
 $('items').onclick = async e => {
@@ -305,11 +341,11 @@ $('items').onclick = async e => {
   if (b.dataset.repeat) return repeat(b.dataset.repeat);
   if (b.dataset.edit) return openForm(items.find(i => i.id === b.dataset.edit));
   const x = items.find(i => i.id === b.dataset.ask); if (!x) return; const k = kids.find(k => k.id === x.kid);
-  const msg = `Здравейте, моля да ми издадете фактура или друг документ за ${x.what ? `„${x.what}“` : 'услугата'}, платена на ${day(x.paid)}, ${eur(x.cents)}. Нужно ми е за данъчното облекчение за детско развитие (чл. 22ж от ЗДДФЛ), затова в документа трябва да пишат видът на услугата, вашите данни и името на детето${k ? `: ${k.name} (добавям и фамилията: ________)` : ''}. Благодаря!`;
-  try { await navigator.clipboard.writeText(msg); toast('Съобщението е копирано. Поставете го в имейл или чат и допълнете фамилията.'); } catch { toast('Браузърът не позволи копиране.'); }
+  const msg = `Здравейте, моля да ми издадете фактура или друг документ за ${x.what ? `„${x.what}“` : 'услугата'}, платена на ${day(x.paid)}, ${eur(x.cents)}. Нужно ми е за данъчното облекчение за детско развитие (чл. 22ж от ЗДДФЛ), затова в документа трябва да пишат видът на услугата, вашите данни, името на детето${k ? ` (${k.name} ________)` : ''} и името на родителя, който плаща (________). Благодаря!`;
+  try { await navigator.clipboard.writeText(msg); toast('Съобщението е копирано. Поставете го в имейл или чат и допълнете имената.'); } catch { toast('Браузърът не позволи копиране.'); }
 };
 $('chips').onclick = e => { if (e.target.dataset.f) { filter = e.target.dataset.f; render(); $('chip-' + filter).focus(); } };
-$('q').oninput = render; $('year').onchange = e => { year = +e.target.value; render(); };
+$('q').oninput = render; $('payerL').hidden = !RULES.needPayerName; $('year').onchange = e => { year = +e.target.value; render(); };
 
 /* ---------- files out and in ---------- */
 let viewUrl, viewed;

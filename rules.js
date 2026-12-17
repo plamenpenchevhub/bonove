@@ -14,7 +14,8 @@ const RULES = {
       payrollMax: 240000                    // monthly income on which contributions are paid
     }
   },
-  adultAge: 18
+  adultAge: 18,
+  needPayerName: true // the document must also name the paying parent; set to false if НАП says otherwise
 };
 
 const CATS = { health: 'Здраве', education: 'Образование', culture: 'Култура', sport: 'Спорт' };
@@ -61,6 +62,7 @@ function evaluate(x, kids, today) {
 
   if (!x.docKept) fix.push({ code: 'doc', text: 'Липсва фактура или друг документ за услугата.' });
   if (!x.childNamed) fix.push({ code: 'name', text: 'В документа трябва да пише името на детето.' });
+  if (RULES.needPayerName && !x.payerNamed) fix.push({ code: 'payer', text: 'В документа трябва да пише и името на родителя, който плаща.' });
   if (!x.payKept) fix.push({ code: 'pay', text: 'Липсва доказателство за плащане: касов бон, разписка или банков документ.' });
 
   return { state: why.length ? 'no' : fix.length ? 'missing' : 'ready', fix, why, year };
@@ -74,6 +76,28 @@ function roomFor(income, children, year) {
   const base = income.mode === 'base' ? income.cents
     : (income.cents - Math.round(Math.min(income.cents, r.payrollMax) * r.payroll / 10000)) * income.months;
   return Math.max(0, base - (income.basic ? r.basic[Math.min(children, r.basic.length - 1)] : 0));
+}
+
+/* Only one parent may claim. Returns the most each could save and who saves more.
+   best: 'me' | 'other' | 'same' | 'none' */
+function compareParents(me, other, children, year) {
+  const r = ruleFor(year), cap = r ? r.caps[Math.min(children, r.caps.length - 1)] : 0;
+  const most = i => { const room = roomFor(i, children, year); return room === null ? null : Math.round(Math.min(room, cap) * r.rate / 100); };
+  const a = most(me), b = most(other);
+  return { me: a, other: b, best: a === null || b === null ? null : !a && !b ? 'none' : a === b ? 'same' : a > b ? 'me' : 'other' };
+}
+
+/* Steps for claiming the expenses of `year`, which happens in the next calendar year. */
+function claimPlan(year) {
+  const n = year + 1;
+  return [
+    { id: 'pik', date: `${year}-11-01`, title: 'Извадете ПИК от НАП', text: 'Безплатен код за вход в портала на НАП. Трябва на родителя, който ще ползва облекчението.' },
+    { id: 'docs', date: `${year}-12-01`, title: 'Съберете липсващите документи', text: `Плащанията трябва да са до 31 декември ${year} г. Поискайте документ с името на детето и на родителя, който плаща.` },
+    { id: 'form', date: `${n}-01-15`, title: 'Проверете новия образец и правилата', text: 'Вижте в nra.bg приложението за облекчението и сверете условията с тези тук.' },
+    { id: 'debts', date: `${n}-02-15`, title: 'Проверете за просрочени задължения', text: 'Родителят, който ползва облекчението, не бива да има просрочени задължения към държавата.' },
+    { id: 'file', date: `${n}-03-05`, title: 'Подайте декларацията', text: 'През март НАП обичайно пуска предварително попълнена декларация. Свалете архива оттук и опишете документите в приложението.' },
+    { id: 'last', date: `${n}-04-20`, title: 'Последна проверка', text: `Обичайният краен срок е 30 април ${n} г. Запазете входящия номер и документите.` }
+  ];
 }
 
 /* Months without a payment in a monthly series. A series starts with its first payment and
@@ -113,4 +137,4 @@ function summarize(items, kids, year, today, income) {
     waiting: tax(Math.min(sum.ready + sum.missing, limit)) - tax(used), rate: rule ? rule.rate : 0 };
 }
 
-if (typeof module !== 'undefined') module.exports = { RULES, CATS, ruleFor, childCounts, realDate, evaluate, roomFor, missingMonths, summarize };
+if (typeof module !== 'undefined') module.exports = { RULES, CATS, ruleFor, childCounts, realDate, evaluate, roomFor, compareParents, claimPlan, missingMonths, summarize };

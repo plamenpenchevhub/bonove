@@ -80,6 +80,13 @@ input[type=checkbox]{width:22px;height:22px;flex:none;margin:1px 0 0;accent-colo
 </div></main>
 
 <style>
+#plan{background:light-dark(#e9edff,#1f2440)}#plan .head{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;margin-bottom:16px}#plan .head p{margin-top:6px}
+#steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 clamp(24px,4vw,56px)}
+#steps li{border-top:1px solid light-dark(#b9c3ee,#464d78);padding:12px 0}#steps label{display:flex;gap:12px;cursor:pointer}#steps b{display:block;font-size:18px;line-height:1.25}#steps label>span{display:block;font-weight:400;font-size:16px;margin:0}#steps i{font-style:normal;font-weight:700;color:var(--pen);font-size:15px}#steps .done b{text-decoration:line-through}#steps em{display:block;font-style:normal;font-weight:700;color:var(--bad)}
+</style>
+<section id="plan" class="band"><div class="in"><div class="head"><div><h2 id="planT"></h2><p class="small">Датите са напомняния. Сроковете и образецът се потвърждават от НАП всяка година.</p></div><button id="ics">Добави в календара</button></div><ol id="steps"></ol></div></section>
+
+<style>
 #more{border-top:1px solid var(--line)}#more .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(28px,6vw,80px)}
 #kids{list-style:none;padding:0;margin:14px 0}#kids li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
 #kidForm{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:10px;align-items:end}label>span{display:block;font-size:15px;font-weight:650;margin-bottom:3px}
@@ -103,13 +110,13 @@ input[type=checkbox]{width:22px;height:22px;flex:none;margin:1px 0 0;accent-colo
 </style>
 <section id="rules" class="band"><div class="in"><h2>Какво признава облекчението</h2>
   <div class="cols">
-    <div><h3>Нужни са две неща</h3><ul><li>Документ за стоката или услугата, в който пише името на детето.</li><li>Доказателство за плащане: касов бон, разписка или банков документ.</li></ul></div>
+    <div><h3>Нужни са две неща</h3><ul><li>Документ за стоката или услугата, в който пишат името на детето и на родителя, който плаща.</li><li>Доказателство за плащане: касов бон, разписка или банков документ.</li></ul></div>
     <div><h3>До колко</h3><ul><li>Едно дете: до 2 000 € разходи, тоест до 200 € по-малко данък.</li><li>Две деца: до 4 000 € разходи, до 400 € данък.</li><li>Три и повече: до 6 000 € разходи, до 600 € данък.</li></ul></div>
     <div><h3>Не се признават</h3><ul><li>Разходи, платени преди 1 януари 2027 г.</li><li>Суми, които някой друг е платил или възстановил.</li><li>Услуги от свързано лице или от доставчик извън ЕС и ЕИП.</li><li>Обща цена, в която частта за детето не е посочена отделно.</li></ul></div>
-    <div><h3>Кога се ползва</h3><ul><li>С годишната данъчна декларация, за първи път през 2028 г. за 2027 г.</li><li>Първо се приспада основното облекчение за деца. Ако то вече покрива данъка ви, новото не носи повече.</li></ul></div>
+    <div><h3>Кога се ползва</h3><ul><li>С годишната данъчна декларация, за първи път през 2028 г. за 2027 г.</li><li>Ползва го само единият родител. Той не бива да има просрочени задължения към държавата.</li><li>Първо се приспада основното облекчение за деца. Ако то вече покрива данъка ви, новото не носи повече.</li></ul></div>
   </div>
-  <p class="small">Граждански проект, не е услуга на НАП и не дава данъчен съвет. Правилата са проверени на 17.12.2026 г. по публикации за приетия закон (ДВ, бр. 110 от 2026 г.). Източниците не са единодушни дали касов бон без име на дете е достатъчен, затова тук се изискват и двата документа. Проверете в НАП преди да подадете декларация.</p>
-  <p class="small" style="margin-top:8px">Източници: <a href="https://www.pravatami.bg/s/danni-oblekcheniya-za-deca-2027">Pravatami.bg</a>, <a href="https://accountingnews.bg/-1722.html">AccountingNews</a>, <a href="https://presstv.bg/from-the-country/danachnoto-oblekchenie-detsko-razvitie-sthe-se-polzva-ot-2028-g/">PressTV</a>.</p>
+  <p class="small">Граждански проект, не е услуга на НАП и не дава данъчен съвет. Правилата са проверени на 17.12.2026 г. по публикации за приетия закон (ДВ, бр. 110 от 2026 г.). Според някои публикации имената не са нужни, когато документът е касов бон, а според други само касов бон не стига. Затова тук се изискват и двата документа. Проверете в НАП преди да подадете декларация.</p>
+  <p class="small" style="margin-top:8px">Източници: <a href="https://www.pravatami.bg/s/danni-oblekcheniya-za-deca-2027">Pravatami.bg</a>, <a href="https://accountingnews.bg/-1722.html">AccountingNews</a>, <a href="https://presstv.bg/from-the-country/danachnoto-oblekchenie-detsko-razvitie-sthe-se-polzva-ot-2028-g/">PressTV</a>, <a href="https://www.burgasinfo.com/news/view/5/156354">Burgasinfo</a>, <a href="https://town.bg/oblekchenieto-detsko-razvitie-realno-sthe-se-polzva-chak-ot-2028-g/">Town.bg</a>.</p>
 </div></section>
 
 <style>
@@ -122,7 +129,7 @@ dialog{border:0;padding:0;width:min(680px,100%);max-width:100%;max-height:100dvh
 #read{margin-top:12px;font-weight:600;color:var(--pen)}#read:empty{display:none}
 fieldset{border:0;padding:0;margin:18px 0 0}legend{font-weight:800;padding:0;font-size:18px}
 #foot{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);margin:18px calc(-1*clamp(16px,4vw,32px)) 0;padding:12px clamp(16px,4vw,32px);display:flex;gap:10px;flex-wrap:wrap}
-#incForm{padding:24px clamp(16px,4vw,32px)}#incForm .ck{margin-top:8px}#incOut{font-weight:700;margin:12px 0}#incForm h2{margin-bottom:10px}#incFoot{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}#incAmountL.wide{grid-column:1/-1}
+#incForm{padding:24px clamp(16px,4vw,32px)}#incForm .ck{margin-top:8px}#incOut{font-weight:700;margin:12px 0}#incForm h2{margin-bottom:10px}#incFoot{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}#incAmountL.wide,#othAmountL.wide{grid-column:1/-1}#othBox{border-top:1px solid var(--line);margin-top:10px;padding-top:14px}#basicL,#whoL{display:block;margin-top:14px}#whoL{margin-bottom:14px}#incBars{margin-top:16px}#incBars div{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:12px;align-items:center;padding:4px 0;font-weight:650}#incBars i{display:block;height:18px;border-radius:4px;background:var(--pen);min-width:2px}#incBars span+span{justify-self:end}
 #err{color:var(--bad);font-weight:650;width:100%}#err:empty{display:none}
 #view{width:min(900px,100%)}#view img{display:block;max-width:100%;margin:auto}#view .row{padding:10px 14px;justify-content:space-between}
 #toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 18px;display:flex;gap:14px;align-items:center;z-index:9}#toast button{background:none;border-color:currentColor;min-height:40px}
@@ -151,6 +158,7 @@ fieldset{border:0;padding:0;margin:18px 0 0}legend{font-weight:800;padding:0;fon
   </div>
   <fieldset><legend>Проверка</legend>
     <label class="ck"><input type="checkbox" id="childNamed">В документа пише името на детето</label>
+    <label class="ck" id="payerL"><input type="checkbox" id="payerNamed">Пише и името на родителя, който плаща</label>
     <label><span>Включва ли и друго, например храна или нощувка?</span><select id="mixed"><option value="">Не, само за детето</option><option value="split">Да, но частта е посочена отделно и въведох само нея</option><option value="lump">Да, с обща цена</option></select></label>
   </fieldset>
   <fieldset><legend>Отбележете само ако е вярно</legend>
@@ -161,15 +169,23 @@ fieldset{border:0;padding:0;margin:18px 0 0}legend{font-weight:800;padding:0;fon
   <div id="foot"><span id="err" role="alert"></span><button class="main" id="save">Запази</button><button type="button" id="cancel">Отказ</button><button type="button" id="del" class="plain">Изтрий</button></div>
 </form></dialog>
 <dialog id="incDlg" aria-labelledby="iTitle"><form id="incForm" novalidate>
-  <h2 id="iTitle">Колко може да ползвате вие</h2>
-  <p>Облекчението намалява само данък, който наистина дължите. Въведете дохода на родителя, който ще го ползва. Той остава само в този браузър.</p>
+  <h2 id="iTitle">Кой родител да ползва облекчението</h2>
+  <p>Облекчението намалява само данък, който наистина дължите, и се ползва само от единия родител. Въведете дохода си и сравнете. Данните остават само в този браузър.</p>
   <div class="two">
     <label class="wide"><span>Какво ще въведете</span><select id="incMode"><option value="salary">Брутна месечна заплата</option><option value="base">Годишна данъчна основа от декларацията</option></select></label>
     <label id="incAmountL"><span>Сума, €</span><input id="incAmount" inputmode="decimal" autocomplete="off" placeholder="1500"></label>
     <label id="incMonthsL"><span>Месеци с тази заплата</span><select id="incMonths"></select></label>
   </div>
-  <label class="ck"><input type="checkbox" id="incBasic" checked>Аз ползвам и основното облекчение за деца</label>
+  <label class="ck"><input type="checkbox" id="incTwo">Сравни с другия родител</label>
+  <div id="othBox" hidden><h3>Другият родител</h3><div class="two">
+    <label class="wide"><span>Какво ще въведете</span><select id="othMode"><option value="salary">Брутна месечна заплата</option><option value="base">Годишна данъчна основа от декларацията</option></select></label>
+    <label id="othAmountL"><span>Сума, €</span><input id="othAmount" inputmode="decimal" autocomplete="off" placeholder="1500"></label>
+    <label id="othMonthsL"><span>Месеци с тази заплата</span><select id="othMonths"></select></label>
+  </div></div>
+  <label id="basicL"><span>Кой ползва основното облекчение за деца?</span><select id="incBasic"><option value="me">Аз</option><option value="other">Другият родител</option><option value="none">Никой</option></select></label>
+  <div id="incBars" hidden></div>
   <p id="incOut" role="status"></p>
+  <label id="whoL" hidden><span>Кой ще ползва новото облекчение?</span><select id="incWho"><option value="me">Аз</option><option value="other">Другият родител</option></select></label>
   <p class="small">Приблизителна сметка за трудов договор. Не включва други облекчения, дете с увреждане и доход от друга дейност. За тях изберете годишната данъчна основа.</p>
   <div id="incFoot"><button class="main" id="incSave">Запази</button><button type="button" id="incCancel">Отказ</button><button type="button" id="incClear" class="plain">Махни дохода</button></div>
 </form></dialog>

@@ -1,14 +1,14 @@
 // node --test tests/test.js
 const test = require('node:test'), eq = require('node:assert').deepStrictEqual;
-const { evaluate, summarize, childCounts, roomFor, missingMonths } = require('../rules.js');
+const { evaluate, summarize, childCounts, roomFor, missingMonths, compareParents, claimPlan } = require('../rules.js');
 const { toCents, validEik, parseReceipt, parseQr } = require('../parse.js');
-const { csvCell, zip } = require('../pack.js');
+const { csvCell, zip, toIcs } = require('../pack.js');
 const kids = [{ id: 'a', name: 'Мария', born: 2016 }, { id: 'b', name: 'Калоян', born: 2019 }];
-const ok = { kid: 'a', cents: 10000, cat: 'sport', paid: '2027-02-01', seller: 'Клуб', docKept: true, childNamed: true, payKept: true };
+const ok = { kid: 'a', cents: 10000, cat: 'sport', paid: '2027-02-01', seller: 'Клуб', docKept: true, childNamed: true, payerNamed: true, payKept: true };
 const st = (o, k = kids) => evaluate({ ...ok, ...o }, k, '2027-12-31').state;
 
 test('complete expense is ready', () => eq(st({}), 'ready'));
-test('missing papers can be fixed', () => { for (const k of ['docKept', 'childNamed', 'payKept']) eq(st({ [k]: false }), 'missing'); });
+test('missing papers can be fixed', () => { for (const k of ['docKept', 'childNamed', 'payerNamed', 'payKept']) eq(st({ [k]: false }), 'missing'); });
 test('excluded expenses', () => { for (const o of [{ refunded: true }, { related: true }, { outside: true }, { mixed: 'lump' }, { paid: '2026-12-30' }, { issued: '2026-12-30' }]) eq(st(o), 'no'); });
 test('itemised mixed service is fine', () => eq(st({ mixed: 'split' }), 'ready'));
 test('future or impossible date', () => { eq(st({ paid: '2028-01-05' }), 'missing'); eq(st({ paid: '2027-02-30' }), 'missing'); });
@@ -54,4 +54,17 @@ test('missing months', () => {
   eq(mm(l, '2027-04-05'), ['2027-02']); eq(mm(l, '2027-04-06'), ['2027-02', '2027-04']);
   eq(mm([l[0], { ...l[1], skips: ['2027-02'] }], '2027-04-06'), ['2027-04']);
   eq(mm([l[0], { ...l[1], monthly: false }], '2027-12-31'), []); eq(mm([p('3', '2027-01-31')], '2027-02-28'), []);
+});
+
+test('which parent should claim', () => {
+  const c = (a, b, n = 2) => compareParents(a, b, n, 2027);
+  eq(c(pay(66000), pay(150000, { basic: false })), { me: 0, other: 40000, best: 'other' });
+  eq(c(pay(300000), pay(300000, { basic: false })).best, 'same'); eq(c(pay(150000), null).best, null);
+  eq(c(pay(66000), { mode: 'base', cents: 0, basic: false }).best, 'none');
+});
+test('claim plan is ordered and ends before 30 April', () => { const d = claimPlan(2027).map(s => s.date); eq(d, [...d].sort()); eq(d.at(-1) < '2028-04-30', true); });
+test('calendar file', () => {
+  const s = toIcs([{ uid: 'a@b', date: '2027-12-31', title: 'Здравей, свят; тест', text: 'Много дълъг текст на кирилица '.repeat(6) }], '20270101T000000Z');
+  eq(s.split('\r\n').every(l => Buffer.byteLength(l) <= 75), true); eq(s.includes('DTEND;VALUE=DATE:20280101'), true);
+  eq(s.includes('SUMMARY:Здравей\\, свят\\; тест'), true); eq(s.replace(/\r\n /g, '').includes('кирилица Много'), true);
 });
